@@ -24,10 +24,12 @@ in Victoria. The social network data we extract from plays may also be explored
 on our website [dracor.org/rus](https://dracor.org/rus) or via
 [our Shinyapp](https://shiny.dracor.org/).
 
-If you just want to download the corpus in its current state in XML-TEI,
-do this:
+To download the current corpus, clone the repository. The XML-TEI files are
+in the `rusdracor/tei` directory.
 
-`svn export https://github.com/dracor-org/rusdracor/trunk/tei`
+```sh
+git clone --depth 1 https://github.com/dracor-org/rusdracor.git
+```
 
 ## API
 
@@ -36,13 +38,15 @@ to use our API ([documentation here](https://dracor.org/doc/api)).
 If you have [jq](https://blog.appoptics.com/jq-json/) installed, it would work
 like this:
 
-```
-for play in `curl 'https://dracor.org/api/corpora/rus' | jq -r ".dramas[] .name"`; do
-    wget -O "$play".csv https://dracor.org/api/corpora/rus/play/"$play"/networkdata/csv
-done
+```bash
+api=https://dracor.org/api/v1
+curl --compressed -fsSL "$api/corpora/rus" | jq -r '.plays[].name' |
+    while IFS= read -r play; do
+        curl --compressed -fsSL "$api/corpora/rus/plays/$play/networkdata/csv" -o "$play.csv" || exit 1
+    done
 ```
 
-The API info page is at `https://dracor.org/api/info`.
+The API info page is at `https://dracor.org/api/v1/info`.
 
 ## Simple Visualisation with R
 
@@ -52,7 +56,7 @@ time, you could feed the metadata table into R:
 ```
 library(data.table)
 library(ggplot2)
-rusdracor <- fread("https://dracor.org/api/corpora/rus/metadata.csv")
+rusdracor <- fread("https://dracor.org/api/v1/corpora/rus/metadata/csv")
 ggplot(rusdracor[], aes(x = yearNormalized, y = numOfSpeakers)) + geom_point()
 ```
 
@@ -63,5 +67,3 @@ Result:
 Here is a barplot showing the number of plays per decade:
 
 ![number of plays per decade](playsPerDecade.png)
-
-(README last updated on July 26, 2021.)
